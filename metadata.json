@@ -1,0 +1,6 @@
+{
+  "name": "SakhtYar",
+  "description": "Professional offline-first construction calculator and project estimation toolkit in Persian and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
