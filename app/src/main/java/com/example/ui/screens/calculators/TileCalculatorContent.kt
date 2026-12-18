@@ -43,6 +43,8 @@ import com.example.domain.calc.NumberFormatter
 import com.example.domain.calc.NumberParser
 import com.example.domain.calc.TileCalculationOutput
 import com.example.domain.calc.ValidationErrorCode
+import com.example.domain.estimation.CostCategoryType
+import com.example.domain.estimation.IranMeasurementUnit
 import com.example.localization.AppCurrency
 import com.example.localization.AppLanguage
 import com.example.localization.LocalStrings
@@ -61,7 +63,8 @@ fun TileCalculatorContent(
     unitSystem: MeasurementUnitSystem,
     currency: AppCurrency,
     language: AppLanguage,
-    onRequestSave: (PendingSaveCalculation) -> Unit
+    onRequestSave: (PendingSaveCalculation) -> Unit,
+    onRequestTransfer: ((PendingTransferCalculation) -> Unit)? = null
 ) {
     val strings = LocalStrings.current
     val mainUnit = if (unitSystem == MeasurementUnitSystem.METRIC) strings.meterShort else strings.feetShort
@@ -241,6 +244,22 @@ fun TileCalculatorContent(
                                 estimatedCost = data.estimatedCost ?: 0.0
                             )
                         )
+                    },
+                    onTransferToEstimate = onRequestTransfer?.let { transfer ->
+                        {
+                            transfer(
+                                PendingTransferCalculation(
+                                    toolType = ToolType.TILE,
+                                    suggestedCategory = CostCategoryType.INTERIOR_FINISHING,
+                                    defaultItemName = "${strings.tileHeaderTitle} (${roomLength}×${roomWidth} $mainUnit)",
+                                    quantity = data.finalPurchaseQuantity.toDouble(),
+                                    unit = IranMeasurementUnit.PIECE,
+                                    materialUnitPrice = NumberParser.parseOptionalDouble(unitPrice)?.takeIf { !it.isNaN() } ?: 0.0,
+                                    wastePercent = 0.0, // finalPurchaseQuantity already includes waste
+                                    notes = "${roomLength}×${roomWidth} $mainUnit | ${tileLength}×${tileWidth} $smallUnit"
+                                )
+                            )
+                        }
                     }
                 ) {
                     ResultMetricRow(

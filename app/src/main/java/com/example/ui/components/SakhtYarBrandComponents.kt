@@ -16,6 +16,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Domain
+import androidx.compose.material.icons.filled.DoorFront
+import androidx.compose.material.icons.filled.ElectricalServices
+import androidx.compose.material.icons.filled.Engineering
+import androidx.compose.material.icons.filled.FormatPaint
+import androidx.compose.material.icons.filled.Foundation
+import androidx.compose.material.icons.filled.Grain
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Hardware
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Plumbing
+import androidx.compose.material.icons.filled.Recycling
+import androidx.compose.material.icons.filled.Roofing
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SquareFoot
+import androidx.compose.material.icons.filled.Stairs
+import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.material.icons.filled.ViewWeek
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -328,9 +354,48 @@ fun ToolIllustration(
                         }
                     }
                 }
+                else -> Unit
             }
         }
+        val overlayVector = specialtyToolVector(toolType)
+        if (overlayVector != null) {
+            Icon(
+                imageVector = overlayVector,
+                contentDescription = null,
+                tint = toolAccentColor(toolType),
+                modifier = Modifier.size(size * 0.54f)
+            )
+        }
     }
+}
+
+private fun specialtyToolVector(toolType: ToolType): ImageVector? = when (toolType) {
+    ToolType.BUILT_UP_AREA -> Icons.Filled.SquareFoot
+    ToolType.FLOOR_COUNT -> Icons.Filled.Layers
+    ToolType.BUILDING_MATERIALS -> Icons.Filled.Inventory2
+    ToolType.QUICK_ESTIMATE -> Icons.Filled.Bolt
+    ToolType.DETAILED_ESTIMATE -> Icons.Filled.Assessment
+    ToolType.FOUNDATION -> Icons.Filled.Foundation
+    ToolType.CONCRETE_STRUCTURE -> Icons.Filled.Domain
+    ToolType.STEEL_STRUCTURE -> Icons.Filled.Hardware
+    ToolType.BRICK_BLOCK -> Icons.Filled.GridView
+    ToolType.PLASTER_CEMENT -> Icons.Filled.Grain
+    ToolType.PLASTERING_WHITEWASH -> Icons.Filled.FormatPaint
+    ToolType.MORTAR_SAND -> Icons.Filled.Terrain
+    ToolType.FACADE_STONE -> Icons.Filled.Apartment
+    ToolType.WATERPROOFING_ISOGAM -> Icons.Filled.WaterDrop
+    ToolType.PIPES_FITTINGS -> Icons.Filled.Plumbing
+    ToolType.ELECTRICAL_WIRING -> Icons.Filled.ElectricalServices
+    ToolType.DOORS_WINDOWS -> Icons.Filled.DoorFront
+    ToolType.ROOF_CEILING -> Icons.Filled.Roofing
+    ToolType.STAIRS -> Icons.Filled.Stairs
+    ToolType.WALL_PARTITIONING -> Icons.Filled.ViewWeek
+    ToolType.LABOR_WAGE -> Icons.Filled.Engineering
+    ToolType.TRANSPORT_MACHINERY -> Icons.Filled.LocalShipping
+    ToolType.MATERIAL_WASTE -> Icons.Filled.Recycling
+    ToolType.PERMITS_OVERHEAD -> Icons.Filled.Description
+    ToolType.CONTINGENCY_RISK -> Icons.Filled.Shield
+    else -> null
 }
 
 fun toolAccentColor(toolType: ToolType): Color = when (toolType) {
@@ -340,4 +405,16 @@ fun toolAccentColor(toolType: ToolType): Color = when (toolType) {
     ToolType.FLOORING -> FlooringAccent
     ToolType.AREA -> AreaAccent
     ToolType.COST -> CostAccent
+    ToolType.BUILT_UP_AREA, ToolType.FLOOR_COUNT -> AreaAccent
+    ToolType.QUICK_ESTIMATE, ToolType.DETAILED_ESTIMATE -> ForestGreen
+    ToolType.FOUNDATION, ToolType.CONCRETE_STRUCTURE, ToolType.ROOF_CEILING, ToolType.STAIRS -> ConcreteAccent
+    ToolType.STEEL_STRUCTURE -> Color(0xFF334155)
+    ToolType.BUILDING_MATERIALS, ToolType.BRICK_BLOCK, ToolType.PLASTER_CEMENT, ToolType.MORTAR_SAND -> Color(0xFFB45309)
+    ToolType.PLASTERING_WHITEWASH, ToolType.WALL_PARTITIONING -> PaintAccent
+    ToolType.FACADE_STONE -> FlooringAccent
+    ToolType.WATERPROOFING_ISOGAM, ToolType.PIPES_FITTINGS -> TileAccent
+    ToolType.ELECTRICAL_WIRING -> Color(0xFFD97706)
+    ToolType.DOORS_WINDOWS -> Color(0xFF0F766E)
+    ToolType.LABOR_WAGE, ToolType.TRANSPORT_MACHINERY, ToolType.MATERIAL_WASTE,
+    ToolType.PERMITS_OVERHEAD, ToolType.CONTINGENCY_RISK -> CostAccent
 }

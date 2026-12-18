@@ -217,5 +217,6 @@ val EnglishStrings = SakhtYarStrings(
             AppCurrency.EUR -> "EUR (€)"
         }
     },
-    calculationsCountLabel = { count -> "$count calculations" }
+    calculationsCountLabel = { count -> "$count calculations" },
+    est = EnglishEstimationStrings
 )

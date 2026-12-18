@@ -60,6 +60,7 @@ import com.example.domain.calc.NumberFormatter
 import com.example.localization.AppCurrency
 import com.example.localization.AppLanguage
 import com.example.localization.LocalStrings
+import com.example.localization.SpecialtyToolCatalog
 import com.example.ui.components.SakhtYarLogoMark
 import com.example.ui.components.ToolIllustration
 import com.example.ui.theme.CharcoalText
@@ -81,7 +82,8 @@ fun HomeScreen(
     onOpenTool: (ToolType) -> Unit,
     onOpenProjects: () -> Unit,
     onOpenProjectDetail: (Long) -> Unit,
-    onCreateProjectClick: () -> Unit
+    onCreateProjectClick: () -> Unit,
+    onOpenEstimationHub: () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     val surfaceBg = MaterialTheme.colorScheme.background
@@ -253,6 +255,48 @@ fun HomeScreen(
                         text = strings.homeAccurateFeature
                     )
                 }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = ForestGreen),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { onOpenEstimationHub() }
+                        .testTag("home_open_estimation_hub_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.est.estimationHubTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = WarmGoldBright
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = strings.est.quickEstimationDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.9f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = strings.est.estimationHubTitle,
+                            tint = WarmGoldBright
+                        )
+                    }
+                }
             }
         }
 
@@ -286,14 +330,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(ToolType.entries) { tool ->
-                        val title = when (tool) {
-                            ToolType.TILE -> strings.tileToolTitle
-                            ToolType.PAINT -> strings.paintToolTitle
-                            ToolType.CONCRETE -> strings.concreteToolTitle
-                            ToolType.FLOORING -> strings.flooringToolTitle
-                            ToolType.AREA -> strings.areaToolTitle
-                            ToolType.COST -> strings.costToolTitle
-                        }
+                        val title = SpecialtyToolCatalog.headerTitle(tool, strings, language)
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

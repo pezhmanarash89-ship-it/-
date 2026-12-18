@@ -217,5 +217,6 @@ val PersianStrings = SakhtYarStrings(
             AppCurrency.EUR -> "یورو (€)"
         }
     },
-    calculationsCountLabel = { count -> "$count محاسبه" }
+    calculationsCountLabel = { count -> "$count محاسبه" },
+    est = PersianEstimationStrings
 )

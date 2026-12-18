@@ -114,4 +114,29 @@ class SakhtYarRobolectricTest {
         composeRule.onNodeWithTag("results_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("section_cost_banner").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun cuj_filterSearchAndCalculateFoundationTool() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_start_calculating_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("tools_filter_structure_masonry").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("tools_search_toggle").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("tools_search_input").performTextInput("فونداسیون")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("tool_card_foundation").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("specialty_calculator_foundation").assertIsDisplayed()
+        composeRule.onNodeWithTag("foundation_unit_price_input").performScrollTo().performTextInput("2500000")
+        composeRule.onNodeWithTag("foundation_calculate_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("results_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("section_cost_banner").performScrollTo().assertIsDisplayed()
+    }
 }

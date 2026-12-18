@@ -148,6 +148,7 @@ fun CalculatePrimaryButton(
 @Composable
 fun ResultsCardContainer(
     onSaveToProject: (() -> Unit)? = null,
+    onTransferToEstimate: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val strings = LocalStrings.current
@@ -191,6 +192,31 @@ fun ResultsCardContainer(
                     Text(
                         text = strings.saveToProject,
                         style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+            if (onTransferToEstimate != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onTransferToEstimate,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.2.dp, WarmGold),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("transfer_to_estimate_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Calculate,
+                        contentDescription = null,
+                        tint = ForestGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = strings.est.transferToEstimate,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ForestGreen
                     )
                 }
             }

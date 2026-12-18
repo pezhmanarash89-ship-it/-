@@ -36,6 +36,8 @@ import com.example.domain.calc.NumberFormatter
 import com.example.domain.calc.NumberParser
 import com.example.domain.calc.PaintCalculationOutput
 import com.example.domain.calc.ValidationErrorCode
+import com.example.domain.estimation.CostCategoryType
+import com.example.domain.estimation.IranMeasurementUnit
 import com.example.localization.AppCurrency
 import com.example.localization.AppLanguage
 import com.example.localization.LocalStrings
@@ -53,7 +55,8 @@ fun PaintCalculatorContent(
     unitSystem: MeasurementUnitSystem,
     currency: AppCurrency,
     language: AppLanguage,
-    onRequestSave: (PendingSaveCalculation) -> Unit
+    onRequestSave: (PendingSaveCalculation) -> Unit,
+    onRequestTransfer: ((PendingTransferCalculation) -> Unit)? = null
 ) {
     val strings = LocalStrings.current
     val lenUnit = if (unitSystem == MeasurementUnitSystem.METRIC) strings.meterShort else strings.feetShort
@@ -222,6 +225,25 @@ fun PaintCalculatorContent(
                                 estimatedCost = data.estimatedCost ?: 0.0
                             )
                         )
+                    },
+                    onTransferToEstimate = onRequestTransfer?.let { transfer ->
+                        {
+                            val pricePerLiter = NumberParser.parseOptionalDouble(unitPrice)?.takeIf { !it.isNaN() } ?: 0.0
+                            val totalMatCost = data.recommendedPurchaseQuantity * pricePerLiter
+                            val areaQty = data.totalPaintableArea
+                            transfer(
+                                PendingTransferCalculation(
+                                    toolType = ToolType.PAINT,
+                                    suggestedCategory = CostCategoryType.INTERIOR_FINISHING,
+                                    defaultItemName = strings.paintHeaderTitle,
+                                    quantity = areaQty,
+                                    unit = IranMeasurementUnit.SQ_METER,
+                                    materialUnitPrice = if (areaQty > 0 && pricePerLiter > 0) totalMatCost / areaQty else 0.0,
+                                    wastePercent = 0.0,
+                                    notes = "${NumberFormatter.formatDecimal(data.recommendedPurchaseQuantity)} $volUnit | $coatsCount"
+                                )
+                            )
+                        }
                     }
                 ) {
                     ResultMetricRow(
@@ -253,7 +275,8 @@ fun ConcreteCalculatorContent(
     unitSystem: MeasurementUnitSystem,
     currency: AppCurrency,
     language: AppLanguage,
-    onRequestSave: (PendingSaveCalculation) -> Unit
+    onRequestSave: (PendingSaveCalculation) -> Unit,
+    onRequestTransfer: ((PendingTransferCalculation) -> Unit)? = null
 ) {
     val strings = LocalStrings.current
     val lenUnit = if (unitSystem == MeasurementUnitSystem.METRIC) strings.meterShort else strings.feetShort
@@ -374,6 +397,22 @@ fun ConcreteCalculatorContent(
                                 estimatedCost = data.estimatedCost ?: 0.0
                             )
                         )
+                    },
+                    onTransferToEstimate = onRequestTransfer?.let { transfer ->
+                        {
+                            transfer(
+                                PendingTransferCalculation(
+                                    toolType = ToolType.CONCRETE,
+                                    suggestedCategory = CostCategoryType.STRUCTURAL_FRAMEWORK,
+                                    defaultItemName = strings.concreteHeaderTitle,
+                                    quantity = data.totalVolume,
+                                    unit = IranMeasurementUnit.CUBIC_METER,
+                                    materialUnitPrice = NumberParser.parseOptionalDouble(unitPrice)?.takeIf { !it.isNaN() } ?: 0.0,
+                                    wastePercent = 0.0,
+                                    notes = "${length}×${width} $lenUnit × $thickness $thickUnit (${data.estimatedCementBags} bags)"
+                                )
+                            )
+                        }
                     }
                 ) {
                     ResultMetricRow(
@@ -409,7 +448,8 @@ fun FlooringCalculatorContent(
     unitSystem: MeasurementUnitSystem,
     currency: AppCurrency,
     language: AppLanguage,
-    onRequestSave: (PendingSaveCalculation) -> Unit
+    onRequestSave: (PendingSaveCalculation) -> Unit,
+    onRequestTransfer: ((PendingTransferCalculation) -> Unit)? = null
 ) {
     val strings = LocalStrings.current
     val lenUnit = if (unitSystem == MeasurementUnitSystem.METRIC) strings.meterShort else strings.feetShort
@@ -528,6 +568,26 @@ fun FlooringCalculatorContent(
                                 estimatedCost = data.estimatedCost ?: 0.0
                             )
                         )
+                    },
+                    onTransferToEstimate = onRequestTransfer?.let { transfer ->
+                        {
+                            val pricePerPkg = NumberParser.parseOptionalDouble(unitPrice)?.takeIf { !it.isNaN() } ?: 0.0
+                            val pkgCov = NumberParser.parseDoubleOrNull(packageCoverage) ?: 1.0
+                            val areaQty = data.areaWithWaste
+                            val totalMatCost = data.numberOfPackages * pricePerPkg
+                            transfer(
+                                PendingTransferCalculation(
+                                    toolType = ToolType.FLOORING,
+                                    suggestedCategory = CostCategoryType.INTERIOR_FINISHING,
+                                    defaultItemName = "${strings.flooringHeaderTitle} (${roomLength}×${roomWidth} $lenUnit)",
+                                    quantity = areaQty,
+                                    unit = IranMeasurementUnit.SQ_METER,
+                                    materialUnitPrice = if (areaQty > 0 && pricePerPkg > 0) totalMatCost / areaQty else 0.0,
+                                    wastePercent = 0.0,
+                                    notes = "${data.numberOfPackages} ${strings.packageUnit} ($pkgCov $areaUnit/${strings.packageUnit})"
+                                )
+                            )
+                        }
                     }
                 ) {
                     ResultMetricRow(

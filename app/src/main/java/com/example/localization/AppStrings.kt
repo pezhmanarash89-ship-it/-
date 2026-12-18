@@ -222,7 +222,8 @@ data class SakhtYarStrings(
     val shareAppButton: String,
     val shareAppText: String,
     val currencyLabel: (AppCurrency) -> String,
-    val calculationsCountLabel: (Int) -> String
+    val calculationsCountLabel: (Int) -> String,
+    val est: EstimationStrings
 )
 
 val LocalStrings = staticCompositionLocalOf<SakhtYarStrings> { PersianStrings }

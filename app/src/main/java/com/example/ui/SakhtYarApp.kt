@@ -46,6 +46,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.local.ToolType
+import com.example.domain.estimation.ConstructionQuality
+import com.example.domain.estimation.StructuralSystem
 import com.example.localization.AppThemeMode
 import com.example.localization.LocalStrings
 import com.example.ui.components.ProUpgradeInfoDialog
@@ -56,6 +58,13 @@ import com.example.ui.screens.ProjectsScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.ToolsScreen
 import com.example.ui.screens.calculators.CalculatorHostScreen
+import com.example.ui.screens.estimation.DetailedEstimateEditorScreen
+import com.example.ui.screens.estimation.DetailedEstimatesListScreen
+import com.example.ui.screens.estimation.EstimateReportScreen
+import com.example.ui.screens.estimation.EstimationHubScreen
+import com.example.ui.screens.estimation.PriceProfileDetailScreen
+import com.example.ui.screens.estimation.PriceProfilesScreen
+import com.example.ui.screens.estimation.QuickEstimatorScreen
 import com.example.ui.theme.SakhtYarTheme
 import kotlinx.coroutines.launch
 
@@ -67,8 +76,19 @@ object SakhtYarRoutes {
     const val CALCULATOR = "calculator/{toolId}"
     const val PROJECT_DETAIL = "project_detail/{projectId}"
 
+    const val ESTIMATION_HUB = "estimation_hub"
+    const val QUICK_ESTIMATOR = "quick_estimator"
+    const val DETAILED_ESTIMATES = "detailed_estimates"
+    const val DETAILED_ESTIMATE_EDITOR = "detailed_estimate/{estimateId}"
+    const val ESTIMATE_REPORT = "estimate_report/{estimateId}"
+    const val PRICE_PROFILES = "price_profiles"
+    const val PRICE_PROFILE_DETAIL = "price_profile_detail/{profileId}"
+
     fun calculator(toolType: ToolType) = "calculator/${toolType.id}"
     fun projectDetail(projectId: Long) = "project_detail/$projectId"
+    fun detailedEstimateEditor(estimateId: Long) = "detailed_estimate/$estimateId"
+    fun estimateReport(estimateId: Long) = "estimate_report/$estimateId"
+    fun priceProfileDetail(profileId: Long) = "price_profile_detail/$profileId"
 }
 
 private data class BottomNavTab(
@@ -83,6 +103,8 @@ private data class BottomNavTab(
 fun SakhtYarApp(viewModel: SakhtYarViewModel) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
+    val estimates by viewModel.estimates.collectAsStateWithLifecycle()
+    val priceProfiles by viewModel.priceProfiles.collectAsStateWithLifecycle()
     val entitlement by viewModel.entitlement.collectAsStateWithLifecycle()
 
     val isDark = when (preferences.themeMode) {
@@ -237,7 +259,11 @@ fun SakhtYarApp(viewModel: SakhtYarViewModel) {
                                     language = preferences.language,
                                     onStartCalculating = { navigateToTab(SakhtYarRoutes.TOOLS) },
                                     onOpenTool = { tool ->
-                                        navController.navigate(SakhtYarRoutes.calculator(tool))
+                                        when (tool) {
+                                            ToolType.QUICK_ESTIMATE -> navController.navigate(SakhtYarRoutes.QUICK_ESTIMATOR)
+                                            ToolType.DETAILED_ESTIMATE -> navController.navigate(SakhtYarRoutes.DETAILED_ESTIMATES)
+                                            else -> navController.navigate(SakhtYarRoutes.calculator(tool))
+                                        }
                                     },
                                     onOpenProjects = { navigateToTab(SakhtYarRoutes.PROJECTS) },
                                     onOpenProjectDetail = { projectId ->
@@ -249,14 +275,25 @@ fun SakhtYarApp(viewModel: SakhtYarViewModel) {
                                         } else {
                                             showHomeProLimitDialog = true
                                         }
+                                    },
+                                    onOpenEstimationHub = {
+                                        navController.navigate(SakhtYarRoutes.ESTIMATION_HUB)
                                     }
                                 )
                             }
 
                             composable(SakhtYarRoutes.TOOLS) {
                                 ToolsScreen(
+                                    language = preferences.language,
                                     onSelectTool = { tool ->
-                                        navController.navigate(SakhtYarRoutes.calculator(tool))
+                                        when (tool) {
+                                            ToolType.QUICK_ESTIMATE -> navController.navigate(SakhtYarRoutes.QUICK_ESTIMATOR)
+                                            ToolType.DETAILED_ESTIMATE -> navController.navigate(SakhtYarRoutes.DETAILED_ESTIMATES)
+                                            else -> navController.navigate(SakhtYarRoutes.calculator(tool))
+                                        }
+                                    },
+                                    onOpenEstimationHub = {
+                                        navController.navigate(SakhtYarRoutes.ESTIMATION_HUB)
                                     }
                                 )
                             }
@@ -303,6 +340,7 @@ fun SakhtYarApp(viewModel: SakhtYarViewModel) {
                                     toolType = toolType,
                                     preferences = preferences,
                                     projects = projects,
+                                    detailedEstimates = estimates,
                                     entitlement = entitlement,
                                     onBack = { navController.popBackStack() },
                                     onSaveToExistingProject = { projectId, calc, label ->
@@ -317,6 +355,33 @@ fun SakhtYarApp(viewModel: SakhtYarViewModel) {
                                     },
                                     onCreateAndSaveProject = { name, desc ->
                                         viewModel.createProject(name, desc)
+                                    },
+                                    onTransferToDetailedEstimate = { estId, cat, itemName, qty, unit, matP, labP, waste, tool, notes ->
+                                        viewModel.transferCalculatorResultToEstimate(
+                                            estimateId = estId,
+                                            category = cat,
+                                            itemName = itemName,
+                                            quantity = qty,
+                                            unit = unit,
+                                            materialUnitPrice = matP,
+                                            laborUnitPrice = labP,
+                                            wastePercent = waste,
+                                            linkedToolType = tool,
+                                            notes = notes
+                                        )
+                                    },
+                                    onCreateNewDetailedEstimateForTransfer = { estTitle ->
+                                        viewModel.createDetailedEstimate(
+                                            title = estTitle,
+                                            province = "تهران",
+                                            city = "تهران",
+                                            totalBuiltArea = 0.0,
+                                            structuralSystem = StructuralSystem.REINFORCED_CONCRETE,
+                                            quality = ConstructionQuality.STANDARD,
+                                            contingencyPercent = 10.0,
+                                            priceProfile = null,
+                                            populateStarterTemplate = false
+                                        )
                                     }
                                 )
                             }
@@ -340,6 +405,190 @@ fun SakhtYarApp(viewModel: SakhtYarViewModel) {
                                     onDeleteCalculation = { calcId ->
                                         viewModel.deleteCalculation(calcId)
                                     }
+                                )
+                            }
+
+                            composable(SakhtYarRoutes.ESTIMATION_HUB) {
+                                EstimationHubScreen(
+                                    estimates = estimates,
+                                    priceProfiles = priceProfiles,
+                                    currency = preferences.currency,
+                                    language = preferences.language,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenQuickEstimator = {
+                                        navController.navigate(SakhtYarRoutes.QUICK_ESTIMATOR)
+                                    },
+                                    onOpenDetailedEstimates = {
+                                        navController.navigate(SakhtYarRoutes.DETAILED_ESTIMATES)
+                                    },
+                                    onOpenDetailedEstimateEditor = { id ->
+                                        navController.navigate(SakhtYarRoutes.detailedEstimateEditor(id))
+                                    },
+                                    onOpenEstimateReport = { id ->
+                                        navController.navigate(SakhtYarRoutes.estimateReport(id))
+                                    },
+                                    onOpenPriceProfiles = {
+                                        navController.navigate(SakhtYarRoutes.PRICE_PROFILES)
+                                    }
+                                )
+                            }
+
+                            composable(SakhtYarRoutes.QUICK_ESTIMATOR) {
+                                QuickEstimatorScreen(
+                                    priceProfiles = priceProfiles,
+                                    currency = preferences.currency,
+                                    language = preferences.language,
+                                    onBack = { navController.popBackStack() },
+                                    onSaveQuickEstimate = { title, inp, out, prof ->
+                                        viewModel.saveQuickEstimate(
+                                            title = title,
+                                            projectType = inp.projectType,
+                                            province = inp.province,
+                                            city = inp.city,
+                                            landArea = inp.landArea ?: 0.0,
+                                            builtUpPerFloor = inp.builtUpPerFloor ?: 0.0,
+                                            aboveGroundFloors = inp.aboveGroundFloors ?: 1,
+                                            basementFloors = inp.basementFloors ?: 0,
+                                            structuralSystem = inp.structuralSystem,
+                                            quality = inp.quality,
+                                            condition = inp.condition,
+                                            startDateText = inp.startDateText,
+                                            totalBuiltArea = out.totalConstructionArea,
+                                            contingencyPercent = out.contingencyPercent,
+                                            priceProfile = prof,
+                                            customBaseCostPerSqmToman = inp.customBaseCostPerSqmToman,
+                                            isIllustrative = out.isIllustrativeEstimate,
+                                            cachedTotalToman = out.totalEstimatedCostToman
+                                        )
+                                    },
+                                    onConvertToDetailedEstimate = { title, prov, city, area, struct, qual, cont, prof ->
+                                        viewModel.createDetailedEstimate(
+                                            title = title,
+                                            province = prov,
+                                            city = city,
+                                            totalBuiltArea = area,
+                                            structuralSystem = struct,
+                                            quality = qual,
+                                            contingencyPercent = cont,
+                                            priceProfile = prof,
+                                            populateStarterTemplate = true
+                                        )
+                                    },
+                                    onOpenDetailedEstimateEditor = { id ->
+                                        navController.navigate(SakhtYarRoutes.detailedEstimateEditor(id))
+                                    }
+                                )
+                            }
+
+                            composable(SakhtYarRoutes.DETAILED_ESTIMATES) {
+                                DetailedEstimatesListScreen(
+                                    estimates = estimates,
+                                    priceProfiles = priceProfiles,
+                                    entitlement = entitlement,
+                                    currency = preferences.currency,
+                                    language = preferences.language,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenEstimateEditor = { id ->
+                                        navController.navigate(SakhtYarRoutes.detailedEstimateEditor(id))
+                                    },
+                                    onOpenEstimateReport = { id ->
+                                        navController.navigate(SakhtYarRoutes.estimateReport(id))
+                                    },
+                                    onCreateDetailedEstimate = { title, prov, city, area, struct, qual, cont, prof, populate ->
+                                        viewModel.createDetailedEstimate(
+                                            title = title,
+                                            province = prov,
+                                            city = city,
+                                            totalBuiltArea = area,
+                                            structuralSystem = struct,
+                                            quality = qual,
+                                            contingencyPercent = cont,
+                                            priceProfile = prof,
+                                            populateStarterTemplate = populate
+                                        )
+                                    },
+                                    onDeleteEstimate = viewModel::deleteEstimate
+                                )
+                            }
+
+                            composable(
+                                route = SakhtYarRoutes.DETAILED_ESTIMATE_EDITOR,
+                                arguments = listOf(navArgument("estimateId") { type = NavType.LongType })
+                            ) { backStackEntry ->
+                                val estId = backStackEntry.arguments?.getLong("estimateId") ?: 0L
+                                val estFull by viewModel.observeEstimate(estId)
+                                    .collectAsStateWithLifecycle(initialValue = null)
+                                DetailedEstimateEditorScreen(
+                                    estimateFull = estFull,
+                                    currency = preferences.currency,
+                                    language = preferences.language,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenReport = { id ->
+                                        navController.navigate(SakhtYarRoutes.estimateReport(id))
+                                    },
+                                    onSaveEstimateSettings = viewModel::updateEstimateSettings,
+                                    onSaveItem = viewModel::saveEstimateItem,
+                                    onDuplicateItem = viewModel::duplicateEstimateItem,
+                                    onDeleteItem = viewModel::deleteEstimateItem,
+                                    onCreateSnapshot = viewModel::createEstimateSnapshot
+                                )
+                            }
+
+                            composable(
+                                route = SakhtYarRoutes.ESTIMATE_REPORT,
+                                arguments = listOf(navArgument("estimateId") { type = NavType.LongType })
+                            ) { backStackEntry ->
+                                val estId = backStackEntry.arguments?.getLong("estimateId") ?: 0L
+                                val estFull by viewModel.observeEstimate(estId)
+                                    .collectAsStateWithLifecycle(initialValue = null)
+                                EstimateReportScreen(
+                                    estimateFull = estFull,
+                                    entitlement = entitlement,
+                                    currency = preferences.currency,
+                                    language = preferences.language,
+                                    onBack = { navController.popBackStack() },
+                                    onCreateSnapshot = viewModel::createEstimateSnapshot
+                                )
+                            }
+
+                            composable(SakhtYarRoutes.PRICE_PROFILES) {
+                                PriceProfilesScreen(
+                                    profiles = priceProfiles,
+                                    entitlement = entitlement,
+                                    currency = preferences.currency,
+                                    language = preferences.language,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenProfileDetail = { id ->
+                                        navController.navigate(SakhtYarRoutes.priceProfileDetail(id))
+                                    },
+                                    onCreateProfile = viewModel::createPriceProfile,
+                                    onCreateSampleProfile = viewModel::createSampleDemoProfile,
+                                    onDuplicateProfile = viewModel::duplicatePriceProfile,
+                                    onDeleteProfile = viewModel::deletePriceProfile,
+                                    onExportJson = viewModel::exportProfileJson,
+                                    onImportJson = viewModel::importProfileJson
+                                )
+                            }
+
+                            composable(
+                                route = SakhtYarRoutes.PRICE_PROFILE_DETAIL,
+                                arguments = listOf(navArgument("profileId") { type = NavType.LongType })
+                            ) { backStackEntry ->
+                                val profId = backStackEntry.arguments?.getLong("profileId") ?: 0L
+                                val profileData by viewModel.observePriceProfile(profId)
+                                    .collectAsStateWithLifecycle(initialValue = null)
+                                val historyData by viewModel.observePriceHistory(profId)
+                                    .collectAsStateWithLifecycle(initialValue = emptyList())
+                                PriceProfileDetailScreen(
+                                    profileWithItems = profileData,
+                                    history = historyData,
+                                    currency = preferences.currency,
+                                    language = preferences.language,
+                                    onBack = { navController.popBackStack() },
+                                    onUpdateProfile = viewModel::updatePriceProfile,
+                                    onAddPriceItem = viewModel::addPriceItem,
+                                    onUpdatePriceItem = viewModel::updatePriceItem,
+                                    onDeletePriceItem = viewModel::deletePriceItem
                                 )
                             }
                         }

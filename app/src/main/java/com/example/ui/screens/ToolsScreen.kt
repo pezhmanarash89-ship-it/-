@@ -8,21 +8,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,41 +52,38 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.ToolType
+import com.example.domain.calc.ToolCategoryFilter
+import com.example.localization.AppLanguage
 import com.example.localization.LocalStrings
+import com.example.localization.SpecialtyToolCatalog
 import com.example.ui.components.SakhtYarTopBar
 import com.example.ui.components.ToolIllustration
-
-private data class ToolCardSpec(
-    val type: ToolType,
-    val title: String,
-    val description: String
-)
+import com.example.ui.theme.ForestGreen
+import com.example.ui.theme.WarmGoldBright
 
 @Composable
 fun ToolsScreen(
-    onSelectTool: (ToolType) -> Unit
+    language: AppLanguage = AppLanguage.PERSIAN,
+    onSelectTool: (ToolType) -> Unit,
+    onOpenEstimationHub: () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(ToolCategoryFilter.ALL) }
 
-    val allTools = remember(strings) {
-        listOf(
-            ToolCardSpec(ToolType.TILE, strings.tileToolTitle, strings.tileToolDesc),
-            ToolCardSpec(ToolType.PAINT, strings.paintToolTitle, strings.paintToolDesc),
-            ToolCardSpec(ToolType.CONCRETE, strings.concreteToolTitle, strings.concreteToolDesc),
-            ToolCardSpec(ToolType.FLOORING, strings.flooringToolTitle, strings.flooringToolDesc),
-            ToolCardSpec(ToolType.AREA, strings.areaToolTitle, strings.areaToolDesc),
-            ToolCardSpec(ToolType.COST, strings.costToolTitle, strings.costToolDesc)
-        )
+    val allTools = remember(strings, language) {
+        SpecialtyToolCatalog.allTools(strings, language)
     }
 
-    val filteredTools = remember(allTools, searchQuery) {
+    val filteredTools = remember(allTools, searchQuery, selectedCategory) {
         val q = searchQuery.trim()
-        if (q.isEmpty()) allTools
-        else allTools.filter {
-            it.title.contains(q, ignoreCase = true) ||
-                it.description.contains(q, ignoreCase = true)
+        allTools.filter { tool ->
+            val matchesCategory = selectedCategory == ToolCategoryFilter.ALL || tool.category == selectedCategory
+            val matchesQuery = q.isEmpty() ||
+                tool.title.contains(q, ignoreCase = true) ||
+                tool.description.contains(q, ignoreCase = true)
+            matchesCategory && matchesQuery
         }
     }
 
@@ -135,6 +140,34 @@ fun ToolsScreen(
             )
         }
 
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
+                .testTag("tools_category_filters")
+        ) {
+            items(ToolCategoryFilter.entries) { filter ->
+                val isSelected = selectedCategory == filter
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { selectedCategory = filter },
+                    label = {
+                        Text(
+                            text = SpecialtyToolCatalog.categoryLabel(filter, language),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = ForestGreen,
+                        selectedLabelColor = Color.White
+                    ),
+                    modifier = Modifier.testTag("tools_filter_${filter.id}")
+                )
+            }
+        }
+
         if (filteredTools.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -149,6 +182,52 @@ fun ToolsScreen(
                 )
             }
         } else {
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = ForestGreen),
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable { onOpenEstimationHub() }
+                    .testTag("tools_open_estimation_hub_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Apartment,
+                        contentDescription = null,
+                        tint = WarmGoldBright
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.est.estimationHubTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = WarmGoldBright
+                        )
+                        Text(
+                            text = strings.est.detailedEstimationDesc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = strings.est.estimationHubTitle,
+                        tint = WarmGoldBright
+                    )
+                }
+            }
+
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 154.dp),
                 contentPadding = PaddingValues(16.dp),
@@ -178,11 +257,11 @@ fun ToolsScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            ToolIllustration(toolType = tool.type, size = 66.dp)
-                            Spacer(modifier = Modifier.height(12.dp))
+                            ToolIllustration(toolType = tool.type, size = 62.dp)
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = tool.title,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,

@@ -13,7 +13,32 @@ enum class ToolType(val id: String) {
     CONCRETE("concrete"),
     FLOORING("flooring"),
     AREA("area"),
-    COST("cost");
+    COST("cost"),
+    BUILT_UP_AREA("built_up_area"),
+    FLOOR_COUNT("floor_count"),
+    BUILDING_MATERIALS("building_materials"),
+    QUICK_ESTIMATE("quick_estimate"),
+    DETAILED_ESTIMATE("detailed_estimate"),
+    FOUNDATION("foundation"),
+    CONCRETE_STRUCTURE("concrete_structure"),
+    STEEL_STRUCTURE("steel_structure"),
+    BRICK_BLOCK("brick_block"),
+    PLASTER_CEMENT("plaster_cement"),
+    PLASTERING_WHITEWASH("plastering_whitewash"),
+    MORTAR_SAND("mortar_sand"),
+    FACADE_STONE("facade_stone"),
+    WATERPROOFING_ISOGAM("waterproofing_isogam"),
+    PIPES_FITTINGS("pipes_fittings"),
+    ELECTRICAL_WIRING("electrical_wiring"),
+    DOORS_WINDOWS("doors_windows"),
+    ROOF_CEILING("roof_ceiling"),
+    STAIRS("stairs"),
+    WALL_PARTITIONING("wall_partitioning"),
+    LABOR_WAGE("labor_wage"),
+    TRANSPORT_MACHINERY("transport_machinery"),
+    MATERIAL_WASTE("material_waste"),
+    PERMITS_OVERHEAD("permits_overhead"),
+    CONTINGENCY_RISK("contingency_risk");
 
     companion object {
         fun fromId(id: String): ToolType = entries.firstOrNull { it.id == id } ?: TILE

@@ -13,12 +13,20 @@ enum class EntitlementFeature {
     UNLIMITED_PROJECTS,
     EXPORT_PROJECT_REPORT,
     ADVANCED_COST_HISTORY,
-    FUTURE_PREMIUM_TOOLS
+    FUTURE_PREMIUM_TOOLS,
+    UNLIMITED_DETAILED_ESTIMATES,
+    MULTIPLE_PRICE_PROFILES,
+    ADVANCED_COST_COMPARISON,
+    PDF_EXPORT,
+    SPREADSHEET_EXPORT,
+    CUSTOM_TEMPLATES
 }
 
 data class EntitlementState(
     val tier: SubscriptionTier = SubscriptionTier.FREE,
     val maxFreeProjects: Int = FREE_PROJECT_LIMIT,
+    val maxFreeDetailedEstimates: Int = FREE_DETAILED_ESTIMATE_LIMIT,
+    val maxFreePriceProfiles: Int = FREE_PRICE_PROFILE_LIMIT,
     val providerStatus: BillingProviderStatus = BillingProviderStatus.NOT_CONFIGURED
 ) {
     val isPro: Boolean
@@ -33,8 +41,18 @@ data class EntitlementState(
         return isPro || currentProjectCount < maxFreeProjects
     }
 
+    fun canCreateDetailedEstimate(currentCount: Int): Boolean {
+        return isPro || currentCount < maxFreeDetailedEstimates
+    }
+
+    fun canCreatePriceProfile(currentCount: Int): Boolean {
+        return isPro || currentCount < maxFreePriceProfiles
+    }
+
     companion object {
         const val FREE_PROJECT_LIMIT = 3
+        const val FREE_DETAILED_ESTIMATE_LIMIT = 2
+        const val FREE_PRICE_PROFILE_LIMIT = 2
     }
 }
 
